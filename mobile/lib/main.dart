@@ -25,6 +25,7 @@ import 'views/login_screen.dart';
 import 'views/register_screen.dart';
 import 'views/subscription_screen.dart';
 import 'views/join_family_screen.dart';
+import 'widgets/snackbar_route_observer.dart';
 
 /// Singleton instance of Facebook App Events for ad attribution.
 /// Use this everywhere events are logged (sign-up, purchase, etc.) rather
@@ -73,12 +74,14 @@ void main() async {
         options.tracesSampleRate = 0.2;
         options.environment =
             AppConfig.isProduction ? 'production' : 'development';
-        // Only auto-capture failed HTTP requests to OUR API. By default
-        // sentry_flutter logs every failed request, so transient 5xx from
-        // third-party services the SDKs call (e.g. Firebase's
-        // fcmtoken.googleapis.com, TikTok, Facebook, RevenueCat) show up as
-        // app errors — noise, not Legacy Table bugs (LEGACY-TABLE-MOBILE-A).
-        options.failedRequestTargets = ['api.legacytable.app'];
+        // Don't auto-capture failed HTTP requests (LEGACY-TABLE-MOBILE-A).
+        // This capture happens in the NATIVE Sentry layer (NSURLSession /
+        // okhttp), which never sees our dart:io/dio calls to
+        // api.legacytable.app — it only sees third-party native SDK traffic
+        // (Firebase's fcmtoken.googleapis.com, TikTok, Facebook, RevenueCat),
+        // i.e. pure noise. sentry_flutter 8.x has no per-target filter
+        // (options.failedRequestTargets is a 9.x API), so turn it off.
+        options.captureFailedRequests = false;
       },
       appRunner: () => runApp(const MyApp()),
     );
@@ -237,6 +240,7 @@ class _MyAppState extends State<MyApp> {
             locale: localeProvider.locale,
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
+            navigatorObservers: [SnackBarClearingObserver()],
             home: _pendingInviteCode != null
                 ? Builder(builder: (ctx) {
                     final code = _pendingInviteCode!;
