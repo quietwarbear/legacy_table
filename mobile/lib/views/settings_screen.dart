@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,6 +31,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Family? _family;
   List<User> _familyMembers = [];
   bool _isLoadingMembers = false;
+  String _appVersion = '';
 
   Future<void> _openDeleteAccountPage() async {
     final l10n = AppLocalizations.of(context);
@@ -131,6 +133,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _loadFamilyInfo();
+    _loadAppVersion();
+  }
+
+  Future<void> _loadAppVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    if (mounted) {
+      setState(() {
+        _appVersion = info.version;
+      });
+    }
   }
 
   void refreshFamilyInfo() {
@@ -1649,7 +1661,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                   subtitle: Text(
-                    l10n.settingsAboutVersion,
+                    l10n.settingsAboutVersion(_appVersion),
                     style: TextStyle(
                       fontFamily: 'Manrope',
                       fontSize: 14,
@@ -1666,7 +1678,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     showAboutDialog(
                       context: context,
                       applicationName: 'Legacy Table',
-                      applicationVersion: '2.0.0',
+                      applicationVersion: _appVersion,
                       applicationLegalese: l10n.settingsLegalese,
                     );
                   },

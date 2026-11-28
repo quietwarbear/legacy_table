@@ -417,8 +417,8 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAboutVersion.
   ///
   /// In en, this message translates to:
-  /// **'Legacy Table Family Recipes v2.0.0'**
-  String get settingsAboutVersion;
+  /// **'Legacy Table Family Recipes v{version}'**
+  String settingsAboutVersion(String version);
 
   /// No description provided for @settingsLegalese.
   ///

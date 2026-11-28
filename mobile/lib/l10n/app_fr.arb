@@ -50,7 +50,7 @@
   "settingsTermsOfUse": "Conditions d'utilisation",
   "settingsPrivacyPolicy": "Politique de confidentialité",
   "settingsAbout": "À propos",
-  "settingsAboutVersion": "Legacy Table Family Recipes v2.0.0",
+  "settingsAboutVersion": "Legacy Table Family Recipes v{version}",
   "settingsLegalese": "© 2026 Ubuntu Market LLC. Tous droits réservés.",
   "settingsLogout": "Déconnexion",
   "settingsLogoutConfirm": "Voulez-vous vraiment vous déconnecter ?",

@@ -50,7 +50,7 @@
   "settingsTermsOfUse": "उपयोग की शर्तें",
   "settingsPrivacyPolicy": "गोपनीयता नीति",
   "settingsAbout": "परिचय",
-  "settingsAboutVersion": "Legacy Table Family Recipes v2.0.0",
+  "settingsAboutVersion": "Legacy Table Family Recipes v{version}",
   "settingsLegalese": "© 2026 Ubuntu Market LLC. सर्वाधिकार सुरक्षित।",
   "settingsLogout": "लॉग आउट",
   "settingsLogoutConfirm": "क्या आप वाकई लॉग आउट करना चाहते हैं?",

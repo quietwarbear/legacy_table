@@ -224,31 +224,6 @@ class OnboardingPage extends StatelessWidget {
               height: 280,
               fit: BoxFit.contain,
             ),
-            const SizedBox(height: 24),
-            // Repeated title and description at bottom
-            Text(
-              data.title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Playfair Display',
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-                height: 1.2,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              data.description,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
-                color: secondaryTextColor,
-                height: 1.5,
-              ),
-            ),
           ],
         ),
       ),

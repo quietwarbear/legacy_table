@@ -178,7 +178,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsAbout => 'Sobre';
 
   @override
-  String get settingsAboutVersion => 'Legacy Table Family Recipes v2.0.0';
+  String settingsAboutVersion(String version) {
+    return 'Legacy Table Family Recipes v$version';
+  }
 
   @override
   String get settingsLegalese =>
