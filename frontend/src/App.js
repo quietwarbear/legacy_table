@@ -2600,15 +2600,17 @@ const ShareRecipeCard = ({ recipe }) => {
           text: `Check out "${recipe.title}" - A family recipe by ${recipe.author_name}`,
           url: shareUrl,
         });
+        return;
       } catch (err) {
-        if (err.name !== 'AbortError') console.error('Share failed:', err);
+        if (err.name === 'AbortError') return;
+        console.error('Share failed:', err);
       }
-    } else {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        toast.success('Recipe link copied to clipboard!');
-      } catch { toast.error('Failed to copy link'); }
     }
+    // Last resort: the share sheet is unavailable or refused — copy the link.
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success('Recipe link copied to clipboard!');
+    } catch { toast.error('Failed to copy link'); }
   };
 
   return (
@@ -3217,6 +3219,11 @@ const RecipeDetailPage = () => {
           </div>
         </div>
       </div>
+      <ShareRecipeModal
+        recipe={recipe}
+        isOpen={shareModalOpen}
+        onClose={() => setShareModalOpen(false)}
+      />
     </div>
   );
 };
