@@ -50,7 +50,7 @@
   "settingsTermsOfUse": "Àwọn Òfin Ìlò",
   "settingsPrivacyPolicy": "Òfin Ìpamọ́",
   "settingsAbout": "Nípa",
-  "settingsAboutVersion": "Legacy Table Family Recipes v2.0.0",
+  "settingsAboutVersion": "Legacy Table Family Recipes v{version}",
   "settingsLegalese": "© 2026 Ubuntu Market LLC. Gbogbo ètó wa ní àbójútó",
   "settingsLogout": "Jàde kúrò",
   "settingsLogoutConfirm": "Ṣé ó dájú pé o fẹ́ jáde?",

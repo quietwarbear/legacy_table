@@ -50,7 +50,7 @@
   "settingsTermsOfUse": "ورتوں دیاں شرطاں",
   "settingsPrivacyPolicy": "پرائیویسی پالیسی",
   "settingsAbout": "ایپ بارے",
-  "settingsAboutVersion": "Legacy Table ٹبر دیاں ریسپیاں v2.0.0",
+  "settingsAboutVersion": "Legacy Table ٹبر دیاں ریسپیاں v{version}",
   "settingsLegalese": "© 2026 Ubuntu Market LLC. سارے حق محفوظ نیں۔",
   "settingsLogout": "لاگ آؤٹ",
   "settingsLogoutConfirm": "کی تُسیں واقعی لاگ آؤٹ کرنا چاہندے او؟",

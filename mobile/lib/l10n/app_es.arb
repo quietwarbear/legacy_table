@@ -50,7 +50,7 @@
   "settingsTermsOfUse": "Términos de uso",
   "settingsPrivacyPolicy": "Política de privacidad",
   "settingsAbout": "Acerca de",
-  "settingsAboutVersion": "Legacy Table Family Recipes v2.0.0",
+  "settingsAboutVersion": "Legacy Table Family Recipes v{version}",
   "settingsLegalese": "© 2026 Ubuntu Market LLC. Todos los derechos reservados.",
   "settingsLogout": "Cerrar sesión",
   "settingsLogoutConfirm": "¿Está seguro de que desea cerrar sesión?",

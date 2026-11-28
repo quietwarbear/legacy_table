@@ -177,7 +177,9 @@ class AppLocalizationsPa extends AppLocalizations {
   String get settingsAbout => 'ایپ بارے';
 
   @override
-  String get settingsAboutVersion => 'Legacy Table ٹبر دیاں ریسپیاں v2.0.0';
+  String settingsAboutVersion(String version) {
+    return 'Legacy Table ٹبر دیاں ریسپیاں v$version';
+  }
 
   @override
   String get settingsLegalese => '© 2026 Ubuntu Market LLC. سارے حق محفوظ نیں۔';
