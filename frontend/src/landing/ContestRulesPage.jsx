@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 // Keep The Record 2026 — Official Contest Rules.
 // Public, no auth. Linked from the entry form and both app sites.
 // Rules text is the source of truth; the playbook defers to it.
+// CLOSED: entries closed Dec 6 2026, 11:59 PM PT with no entries — no vote, winners or prizes.
+// Entry links are removed; the rules stay up for reference.
 
 const EFFECTIVE = "September 20, 2026";
 const VERSION = "1.0";
@@ -46,14 +48,9 @@ const ContestRulesPage = () => (
         <Link to="/" className="font-serif text-lg font-bold text-foreground">
           Legacy Table
         </Link>
-        <a
-          href="https://forms.gle/TuiJSZSh1eoB3uQx7"
-          className="text-sm font-medium text-primary hover:underline"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Enter the contest →
-        </a>
+        <span className="text-sm font-medium text-muted-foreground" data-testid="contest-closed-label">
+          Contest closed
+        </span>
       </div>
     </header>
 
@@ -68,6 +65,19 @@ const ContestRulesPage = () => (
         <p className="text-muted-foreground">
           Effective {EFFECTIVE} · Version {VERSION}
         </p>
+        <div
+          className="mt-6 rounded-2xl border border-primary/40 bg-primary/5 p-5"
+          role="status"
+          data-testid="contest-closed-notice"
+        >
+          <p className="font-serif text-lg font-bold text-foreground mb-1">This contest has ended</p>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            Keep The Record closed on December 6, 2026 at 11:59 PM PT with no entries received.
+            There will be no community vote, no winners and no prizes. The rules below are kept
+            for reference only. Thank you to everyone who cooked, gathered and kept the record
+            with us this season.
+          </p>
+        </div>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">
           Keep The Record is a skill-based content contest run by Ubuntu Markets LLC for
           paid users of Kindred and Legacy Table. Entries are judged; no part of winning is
@@ -436,18 +446,16 @@ const ContestRulesPage = () => (
       </div>
 
       <div className="mt-12 rounded-2xl border border-border bg-card p-6 text-center">
-        <p className="font-serif text-xl font-bold text-foreground mb-2">Ready to keep the record?</p>
+        <p className="font-serif text-xl font-bold text-foreground mb-2">Keep The Record has ended</p>
         <p className="text-sm text-muted-foreground mb-4">
-          Entries close December 6, 2026.
+          Entries closed December 6, 2026 with no entries received, so no winners will be announced.
         </p>
-        <a
-          href="https://forms.gle/TuiJSZSh1eoB3uQx7"
+        <Link
+          to="/"
           className="inline-block rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-semibold hover:opacity-90"
-          target="_blank"
-          rel="noopener noreferrer"
         >
-          Enter the contest
-        </a>
+          Back to Legacy Table
+        </Link>
       </div>
     </div>
   </div>
