@@ -227,8 +227,70 @@ const ProtectedRoute = ({ children }) => {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
-  
+
+  // Password signups must confirm their email before using the app.
+  // Only an explicit false gates; older and SSO accounts have no value.
+  if (user.email_verified === false) {
+    return <VerifyEmailScreen />;
+  }
+
   return children;
+};
+
+const VerifyEmailScreen = () => {
+  const { user, token, updateUser, logout } = useAuth();
+  const [sending, setSending] = useState(false);
+  const [checking, setChecking] = useState(false);
+
+  const resend = async () => {
+    setSending(true);
+    try {
+      await axios.post(`${API}/auth/verify/resend`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      toast.success("We sent a new link. Check your inbox and spam folder.");
+    } catch (error) {
+      toast.error("Couldn't send the link. Please try again in a minute.");
+    }
+    setSending(false);
+  };
+
+  const checkAgain = async () => {
+    setChecking(true);
+    try {
+      const res = await axios.get(`${API}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+      updateUser(res.data);
+      if (res.data.email_verified === false) {
+        toast.message("Not verified yet. Open the link in the email we sent, then try again.");
+      }
+    } catch (error) {
+      toast.error("Couldn't check right now. Please try again.");
+    }
+    setChecking(false);
+  };
+
+  return (
+    <div className="auth-container" data-testid="verify-email-screen">
+      <div className="auth-card animate-fade-in text-center">
+        <h1 className="font-serif text-3xl font-bold text-foreground mb-3">Check your email</h1>
+        <p className="text-muted-foreground mb-2">
+          We sent a link to <strong className="text-foreground">{user?.email}</strong>.
+        </p>
+        <p className="text-muted-foreground mb-6">
+          Open it and tap <strong>Verify my email</strong> to set your table. The link works for 48 hours.
+        </p>
+        <div className="space-y-3">
+          <Button className="w-full rounded-xl py-6 text-base" onClick={checkAgain} disabled={checking} data-testid="verify-check">
+            {checking ? "Checking…" : "I've verified my email"}
+          </Button>
+          <Button variant="outline" className="w-full rounded-xl py-6 text-base" onClick={resend} disabled={sending} data-testid="verify-resend">
+            {sending ? "Sending…" : "Send a new link"}
+          </Button>
+          <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={logout}>
+            Use a different account
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 };
 
 // Family Logo Component — app-logo (light) / app-logo-white (dark)

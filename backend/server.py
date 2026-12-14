@@ -24,7 +24,7 @@ import secrets
 import uuid
 from datetime import datetime, timezone, timedelta
 
-from email_service import send_email_background, welcome_email_html, gift_code_email_html
+from email_service import send_email_background, welcome_email_html, gift_code_email_html, verify_email_html
 from owner_alerts import (
     ensure_owner_alert_indexes,
     alert_from_revenuecat,
@@ -471,6 +471,9 @@ class UserResponse(BaseModel):
     subscription_tier: Optional[str] = None  # "heritage" | "legacy" | None
     credits_balance: int = 0
     credits_refresh_at: Optional[str] = None  # ISO datetime of next refresh
+    # False only for password accounts that haven't confirmed their address.
+    # None (older accounts, Google/Apple/Facebook) is treated as verified.
+    email_verified: Optional[bool] = None
     created_at: str
 
 class TokenResponse(BaseModel):
@@ -630,7 +633,22 @@ def create_token(user_id: str) -> str:
     }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+# Email verification gate. Password signups start with email_verified=False
+# and can only reach these paths until they click the link we send them.
+# Older accounts (no field) and Google/Apple/Facebook sign-ins pass.
+EMAIL_VERIFICATION_EXEMPT_PATHS = {
+    "/api/auth/me",
+    "/api/auth/verify/resend",
+}
+EMAIL_UNVERIFIED_DETAIL = (
+    "Please verify your email to continue. Check your inbox for the link we sent, "
+    "or request a new one."
+)
+
+
+async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security), request: Request = None):
+    # `request` is injected by FastAPI when used as a dependency; direct
+    # callers pass only credentials, and then the gate applies to every path.
     try:
         token = credentials.credentials
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
@@ -657,6 +675,10 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
                 user.pop("subscription_tier", None)
                 user.pop("gift_expires_at", None)
                 user["credits_balance"] = TIER_CREDITS[None]
+
+        path = request.url.path if request is not None else ""
+        if user.get("email_verified") is False and path not in EMAIL_VERIFICATION_EXEMPT_PATHS:
+            raise HTTPException(status_code=403, detail=EMAIL_UNVERIFIED_DETAIL)
 
         return user
     except jwt.ExpiredSignatureError:
@@ -721,6 +743,112 @@ async def create_notification_v1(
 
 # ===================== AUTH ROUTES =====================
 
+EMAIL_VERIFY_TTL = timedelta(hours=48)
+
+
+async def issue_email_verification(user_id: str, address: str, name: str) -> None:
+    """Store (replacing any earlier) a verification token and send the link.
+    Best-effort: a failure is logged and never breaks signup."""
+    try:
+        token = secrets.token_urlsafe(32)
+        now = datetime.now(timezone.utc)
+        await db.email_verifications.update_one(
+            {"user_id": user_id},
+            {"$set": {
+                "user_id": user_id,
+                "email": address,
+                "token": token,
+                "created_at": now.isoformat(),
+                "expires_at": (now + EMAIL_VERIFY_TTL).isoformat(),
+            }},
+            upsert=True,
+        )
+        verify_url = f"{PUBLIC_API_BASE}/api/auth/verify/{token}"
+        send_email_background(address, "Verify your email for Legacy Table", verify_email_html(name, verify_url))
+    except Exception:
+        logger.exception("Failed to issue email verification for user %s", user_id)
+
+
+def _verify_page(title: str, message: str, button_label: str, post_action: Optional[str] = None) -> str:
+    if post_action:
+        cta = (f'<form method="post" action="{post_action}" style="margin:24px 0 0;">'
+               f'<button type="submit" style="background:#92400E;color:#fff;border:none;padding:14px 28px;'
+               f'border-radius:12px;font-weight:bold;font-size:16px;cursor:pointer;">{button_label}</button></form>')
+    else:
+        cta = (f'<div style="margin:24px 0 0;"><a href="{PUBLIC_WEB_BASE}/home" style="background:#92400E;color:#fff;'
+               f'padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:16px;">{button_label}</a></div>')
+    return ('<!doctype html><html><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{title} · Legacy Table</title></head>'
+            '<body style="margin:0;background:#FDF8F0;font-family:Georgia,serif;color:#3b2a1a;">'
+            '<div style="max-width:480px;margin:48px auto;background:#fff;border:1px solid #eadfcd;border-radius:16px;padding:36px 28px;text-align:center;">'
+            '<p style="font-size:14px;letter-spacing:2px;text-transform:uppercase;color:#92400E;margin:0 0 12px;">Legacy Table</p>'
+            f'<h1 style="font-size:26px;margin:0 0 12px;">{title}</h1>'
+            f'<p style="font-size:16px;line-height:1.6;margin:0;">{message}</p>{cta}</div></body></html>')
+
+
+def _verification_expired(doc: dict) -> bool:
+    raw = doc.get("expires_at")
+    if not raw:
+        return False
+    try:
+        exp = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    return exp < datetime.now(timezone.utc)
+
+
+_VERIFY_EXPIRED_MSG = "This link is no longer valid. Open Legacy Table and sign in to get a new one."
+
+
+@api_router.post("/auth/verify/resend")
+async def resend_email_verification(user: dict = Depends(get_current_user)):
+    """Re-send the verification link to the signed-in user, if still unverified."""
+    if user.get("email_verified") is not False:
+        return {"ok": True, "already_verified": True}
+    await issue_email_verification(user["id"], user["email"], user.get("name", ""))
+    return {"ok": True}
+
+
+@api_router.get("/auth/verify/{token}", response_class=HTMLResponse)
+async def verify_email_confirm(token: str):
+    """Confirmation page. A bare GET (mail scanners prefetch links) never
+    verifies anyone; the button POSTs."""
+    doc = await db.email_verifications.find_one({"token": token}, {"_id": 0})
+    if not doc or _verification_expired(doc):
+        return HTMLResponse(_verify_page("Link expired", _VERIFY_EXPIRED_MSG, "Open Legacy Table"), status_code=404)
+    return HTMLResponse(_verify_page(
+        "Verify your email",
+        "Click below to confirm your email and finish setting up your Legacy Table account.",
+        "Verify my email",
+        post_action=f"/api/auth/verify/{token}",
+    ))
+
+
+@api_router.post("/auth/verify/{token}", response_class=HTMLResponse)
+async def verify_email(token: str):
+    doc = await db.email_verifications.find_one({"token": token}, {"_id": 0})
+    if not doc or _verification_expired(doc):
+        return HTMLResponse(_verify_page("Link expired", _VERIFY_EXPIRED_MSG, "Open Legacy Table"), status_code=404)
+    user = await db.users.find_one({"id": doc["user_id"]}, {"_id": 0})
+    if user:
+        await db.users.update_one(
+            {"id": user["id"]},
+            {"$set": {"email_verified": True, "email_verified_at": datetime.now(timezone.utc).isoformat()}},
+        )
+        if user.get("email_verified") is False:
+            # Welcome lands only once we know a real person owns this inbox.
+            send_email_background(user["email"], "Welcome to Legacy Table", welcome_email_html(user.get("name", "")))
+    await db.email_verifications.delete_one({"token": token})
+    return HTMLResponse(_verify_page(
+        "You're verified!",
+        "Your email is confirmed. Head back to Legacy Table — your table is ready.",
+        "Open Legacy Table",
+    ))
+
+
 @api_router.post("/auth/register", response_model=TokenResponse)
 async def register(user_data: UserCreate):
     # Check if user exists
@@ -743,16 +871,13 @@ async def register(user_data: UserCreate):
         "credits_balance": initial_credits,
         "credits_refresh_at": credits_refresh,
         "ga_client_id": user_data.ga_client_id or None,
+        "email_verified": False,
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.users.insert_one(user_doc)
 
-    # Fire-and-forget welcome email (no-op until RESEND_API_KEY is set).
-    send_email_background(
-        user_doc["email"],
-        "Welcome to Legacy Table",
-        welcome_email_html(user_data.name),
-    )
+    # Verify first; the welcome email goes out once they confirm.
+    await issue_email_verification(user_id, user_doc["email"], user_data.name)
 
     # GA4 sign_up, server-side: the web tag misses signups that complete in
     # the mobile app or after the tab is backgrounded.
@@ -769,6 +894,7 @@ async def register(user_data: UserCreate):
         role=None,        # New users start without a role
         credits_balance=initial_credits,
         credits_refresh_at=credits_refresh,
+        email_verified=False,
         created_at=user_doc["created_at"]
     )
     return TokenResponse(token=token, user=user_response)
@@ -937,6 +1063,7 @@ async def sso_redeem_code(payload: SSORedeemRequest, request: Request, response:
         subscription_tier=user.get("subscription_tier"),
         credits_balance=user.get("credits_balance", 0),
         credits_refresh_at=user.get("credits_refresh_at"),
+        email_verified=user.get("email_verified"),
         created_at=user["created_at"],
     )
     return TokenResponse(token=token, user=user_response)
@@ -1003,6 +1130,7 @@ async def login(credentials: UserLogin):
         subscription_tier=user.get("subscription_tier"),
         credits_balance=user.get("credits_balance", 0),
         credits_refresh_at=user.get("credits_refresh_at"),
+        email_verified=user.get("email_verified"),
         created_at=user["created_at"]
     )
     return TokenResponse(token=token, user=user_response)
@@ -1442,6 +1570,7 @@ async def get_me(user: dict = Depends(get_current_user)):
         subscription_tier=user.get("subscription_tier"),
         credits_balance=user.get("credits_balance", 0),
         credits_refresh_at=user.get("credits_refresh_at"),
+        email_verified=user.get("email_verified"),
         created_at=user["created_at"]
     )
 

@@ -65,6 +65,11 @@ class AuthService {
     return loginResponse;
   }
 
+  // Email a new verification link to the signed-in user.
+  Future<void> resendEmailVerification() async {
+    await _apiClient.post('/auth/verify/resend', data: {});
+  }
+
   // Get current user
   Future<User> getCurrentUser() async {
     final response = await _apiClient.get(ApiConfig.currentUser);

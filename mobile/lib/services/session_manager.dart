@@ -348,6 +348,12 @@ class SessionManager extends ChangeNotifier {
     }
   }
 
+  /// Email a new verification link to the signed-in user.
+  Future<void> resendEmailVerification() async {
+    if (!_isLoggedIn) return;
+    await _authService.resendEmailVerification();
+  }
+
   /// Refresh current user data
   Future<void> refreshUser() async {
     if (!_isLoggedIn) return;

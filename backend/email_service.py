@@ -78,6 +78,24 @@ def _shell(inner: str) -> str:
 </html>"""
 
 
+def verify_email_html(name: str, verify_url: str) -> str:
+    first = (name or "").strip().split(" ")[0] or "friend"
+    return _shell(f"""
+    <h1 style="font-size:26px;margin:0 0 16px;">Confirm your email, {first}.</h1>
+    <p style="font-size:16px;line-height:1.6;">
+      One quick step before your family's table is ready: confirm this is your
+      email address.
+    </p>
+    <a href="{verify_url}"
+       style="display:inline-block;background:#92400E;color:#ffffff;text-decoration:none;padding:14px 28px;border-radius:12px;font-size:16px;font-weight:bold;">
+      Verify my email
+    </a>
+    <p style="font-size:14px;line-height:1.6;color:#6b5a4a;margin-top:24px;">
+      The link works for 48 hours. If you didn't create a Legacy Table account,
+      you can ignore this email.
+    </p>""")
+
+
 def welcome_email_html(name: str) -> str:
     first = (name or "").strip().split(" ")[0] or "friend"
     return _shell(f"""

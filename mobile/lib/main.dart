@@ -21,6 +21,7 @@ import 'services/tiktok_events.dart';
 import 'views/splash_screen.dart';
 import 'views/onboarding_screen.dart';
 import 'views/home_screen.dart';
+import 'views/verify_email_screen.dart';
 import 'views/login_screen.dart';
 import 'views/register_screen.dart';
 import 'views/subscription_screen.dart';
@@ -260,7 +261,7 @@ class _MyAppState extends State<MyApp> {
               '/onboarding': (context) => const OnboardingScreen(),
               '/login': (context) => const LoginScreen(),
               '/register': (context) => const RegisterScreen(),
-              '/home': (context) => const HomeScreen(),
+              '/home': (context) => const VerifiedGate(child: HomeScreen()),
               '/subscription': (context) => const SubscriptionScreen(),
             },
           );

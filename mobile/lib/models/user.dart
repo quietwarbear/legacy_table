@@ -7,6 +7,9 @@ class User {
   final String? familyId;
   final String? role; // "keeper" | "member" | null
   final String? createdAt;
+  // false only for password signups that haven't confirmed their email yet;
+  // null (older accounts, Google/Apple/Facebook) counts as verified.
+  final bool? emailVerified;
 
   User({
     required this.id,
@@ -17,7 +20,10 @@ class User {
     this.familyId,
     this.role,
     this.createdAt,
+    this.emailVerified,
   });
+
+  bool get needsEmailVerification => emailVerified == false;
 
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
@@ -29,6 +35,7 @@ class User {
       familyId: json['family_id'],
       role: json['role'],
       createdAt: json['created_at'] ?? json['createdAt'],
+      emailVerified: json['email_verified'] is bool ? json['email_verified'] as bool : null,
     );
   }
 
@@ -42,6 +49,7 @@ class User {
       'family_id': familyId,
       'role': role,
       'created_at': createdAt,
+      'email_verified': emailVerified,
     };
   }
 
